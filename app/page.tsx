@@ -1,65 +1,87 @@
-import Image from "next/image";
+import { client, urlFor } from "@/lib/sanity";
+import Link from "next/link";
 
-export default function Home() {
+interface Post {
+  _id: string;
+  title: string;
+  slug: { current: string };
+  publishedAt: string;
+  mainImage: any;
+}
+
+const query = `*[_type == "post"] | order(publishedAt desc) {
+  _id,
+  title,
+  slug,
+  publishedAt,
+  mainImage
+}`;
+
+export default async function Home() {
+  const posts: Post[] = await client.fetch(query);
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <main className="max-w-4xl mx-auto px-6 py-12">
+      
+      {/* 1. SEÇÃO HERO (NOVIDADE) */}
+      <section className="mb-16 text-center md:text-left">
+        <h1 className="text-5xl font-extrabold tracking-tight text-gray-900 mb-4">
+          Olá, eu sou o Pedro.
+        </h1>
+        <p className="text-xl text-gray-600 max-w-2xl">
+          Desenvolvedor Full-stack focado em Frontend. Este é um blog criado com Next.js e Sanity CMS para compartilhar conhecimento sobre desenvolvimento web, boas práticas e tutoriais.
+        </p>
+      </section>
+
+      {/* 2. TÍTULO DA SEÇÃO DE POSTS */}
+      <div className="flex items-center justify-between border-b pb-4 mb-8">
+        <h2 className="text-2xl font-bold">Artigos Recentes</h2>
+        <span className="text-sm text-gray-500">{posts.length} posts</span>
+      </div>
+
+      {/* 3. GRID DE POSTS (SEU CÓDIGO MELHORADO) */}
+      <div className="grid gap-8 md:grid-cols-2">
+        {posts.map((post) => (
+          <Link
+            key={post._id}
+            href={`/post/${post.slug.current}`}
+            className="group block" // group permite animar filhos quando o pai recebe hover
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+            {/* Cartão do Post */}
+            <div className="border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition bg-white">
+              
+              {/* Imagem */}
+              {post.mainImage ? (
+                <div className="h-48 w-full overflow-hidden bg-gray-100 relative">
+                  <img
+                    src={urlFor(post.mainImage).width(500).height(300).url()}
+                    alt={post.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                  />
+                </div>
+              ) : (
+                <div className="h-48 w-full bg-gray-100 flex items-center justify-center text-gray-400">
+                  Sem imagem
+                </div>
+              )}
+
+              {/* Texto do Cartão */}
+              <div className="p-5">
+                <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-blue-600 transition">
+                  {post.title}
+                </h3>
+                <time className="text-sm text-gray-500">
+                  {new Date(post.publishedAt).toLocaleDateString("pt-BR", {
+                    day: 'numeric',
+                    month: 'long',
+                    year: 'numeric'
+                  })}
+                </time>
+              </div>
+            </div>
+          </Link>
+        ))}
+      </div>
+    </main>
   );
 }
